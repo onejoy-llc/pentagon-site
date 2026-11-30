@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>管理画面｜株式会社Pentagon</title>
+<style>
+:root { --bg:#111110; --panel:#1a1918; --panel2:#222120; --line:#34322f; --text:#ece7dd; --mute:#9a948a; --shu:#c8553a; --ok:#7fa77a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header { position: sticky; top: 0; z-index: 10; background: rgba(17,17,16,.96); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1080px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.bar h1 { font-size: 15px; font-weight: 600; margin: 0; letter-spacing: .08em; }
+.bar h1 small { font-weight: 400; color: var(--mute); margin-left: 8px; }
+.sp { flex: 1; }
+.st { font-size: 12.5px; color: var(--mute); }
+.st.dirty { color: var(--shu); }
+.st.ok { color: var(--ok); }
+.btn { border: 1px solid var(--line); background: var(--panel2); border-radius: 6px; padding: 8px 16px; cursor: pointer; white-space: nowrap; }
+.btn:hover { border-color: var(--mute); }
+.btn.pri { background: var(--text); color: #111; border-color: var(--text); font-weight: 600; }
+.btn.pub { border-color: var(--shu); color: #f1b4a5; }
+.btn.sm { padding: 4px 10px; font-size: 12.5px; }
+.btn.del { color: #e08d7a; }
+.btn:disabled { opacity: .4; cursor: default; }
+a.btn { text-decoration: none; color: inherit; }
+.tabs { max-width: 1080px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 14px; cursor: pointer; color: var(--mute); }
+.tabs button.on { color: var(--text); border-color: var(--text); }
+main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 120px; }
+.pane { display: none; }
+.pane.on { display: block; }
+.hint { color: var(--mute); font-size: 13px; margin: 0 0 18px; }
+.head { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; flex-wrap: wrap; }
+.head h2 { font-size: 16px; margin: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+.card.off { opacity: .55; }
+.wrow { display: grid; grid-template-columns: 132px 1fr; gap: 16px; }
+.thumb { width: 132px; aspect-ratio: 16/9; background: #000 center/cover no-repeat; border-radius: 6px; border: 1px solid var(--line); }
+.thumb.v { aspect-ratio: 9/16; width: 84px; }
+.grid { display: grid; grid-template-columns: 150px 1fr 1.4fr; gap: 10px 12px; }
+.grid .w2 { grid-column: span 2; }
+.grid .w3 { grid-column: 1 / -1; }
+label.f { display: grid; gap: 3px; font-size: 12px; color: var(--mute); }
+input[type=text], input[type=date], select, textarea { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; color: var(--text); font-size: 14px; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--mute); }
+textarea { resize: vertical; line-height: 1.8; }
+.acts { display: flex; align-items: center; gap: 8px 14px; margin-top: 12px; flex-wrap: wrap; }
+.acts label { display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.acts .sp { flex: 1; }
+details { margin-top: 10px; }
+summary { cursor: pointer; font-size: 12.5px; color: var(--mute); }
+details .grid { margin-top: 10px; grid-template-columns: 1fr 1fr; }
+.no { font-size: 12px; color: var(--mute); min-width: 28px; }
+.notice { background: #2a1d19; border: 1px solid #5a3229; border-radius: 10px; padding: 18px 20px; line-height: 1.9; }
+.notice code { background: #111; padding: 2px 6px; border-radius: 4px; }
+.crow { display: grid; grid-template-columns: 200px 1fr auto; gap: 10px; align-items: center; margin-bottom: 8px; }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--text); color: #111; padding: 10px 20px; border-radius: 8px; opacity: 0; transition: .3s; pointer-events: none; font-weight: 600; max-width: 90vw; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+#toast.err { background: #e08d7a; }
+@media (max-width: 720px) { .wrow { grid-template-columns: 1fr; } .grid, details .grid { grid-template-columns: 1fr; } .grid .w2 { grid-column: auto; } .crow { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>Pentagon<small>管理画面</small></h1>
+    <span class="sp"></span>
+    <span class="st" id="st">読み込み中…</span>
+    <a class="btn" href="../" target="_blank" rel="noopener">サイトを見る</a>
+    <button class="btn pri" id="save" disabled>保存する</button>
+    <button class="btn pub" id="publish" disabled>サイトに公開する</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-t="works" class="on">制作実績</button>
+    <button data-t="news">ニュース</button>
+    <button data-t="company">会社情報</button>
+  </div>
+</header>
+<main id="main">
+  <section class="pane on" id="p-works">
+    <div class="head"><h2>制作実績</h2><span class="st" id="wcount"></span><span class="sp"></span>
+      <select id="wfilter" style="width:auto"><option value="">すべて表示</option><option value="mv">ミュージックビデオ</option><option value="cm">CM</option><option value="sns">SNS動画</option></select>
+      <button class="btn" id="wadd">＋ 実績を追加</button></div>
+    <p class="hint">上から順にサイトへ並びます（分類ごと）。「トップに表示」を付けた実績はトップページにも出ます。</p>
+    <div id="wlist"></div>
+  </section>
+  <section class="pane" id="p-news">
+    <div class="head"><h2>ニュース</h2><span class="sp"></span><button class="btn" id="nadd">＋ ニュースを追加</button></div>
+    <p class="hint">日付の新しい順にサイトへ並びます。本文は空行で段落が分かれます。</p>
+    <div id="nlist"></div>
+  </section>
+  <section class="pane" id="p-company">
+    <div class="head"><h2>会社情報</h2><span class="sp"></span><button class="btn" id="cadd">＋ 行を追加</button></div>
+    <p class="hint">「カンパニー」ページの表に出る内容です。</p>
+    <div id="clist"></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let C = null, dirty = false, unpublished = 0;
+  const CAT = { mv: 'ミュージックビデオ', cm: 'CM', sns: 'SNS動画' };
+
+  const toast = (msg, err) => { const t = $('#toast'); t.textContent = msg; t.className = 'on' + (err ? ' err' : ''); clearTimeout(toast.t); toast.t = setTimeout(() => t.className = '', err ? 5000 : 2200); };
+  const api = async (path, body) => {
+    const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ? j.error + (j.detail ? '：' + j.detail : '') : '通信に失敗しました');
+    return j;
+  };
+  const status = () => {
+    const st = $('#st');
+    $('#save').disabled = !dirty;
+    $('#publish').disabled = dirty || !unpublished;
+    if (dirty) { st.textContent = '未保存の変更があります'; st.className = 'st dirty'; }
+    else if (unpublished) { st.textContent = '保存済み・まだ公開していません'; st.className = 'st dirty'; }
+    else { st.textContent = '公開サイトと同じ内容です'; st.className = 'st ok'; }
+  };
+  const touch = () => { dirty = true; status(); };
+  const ytId = (v) => { const m = String(v).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{6,})/); return m ? m[1] : String(v).trim(); };
+  const thumbOf = (w) => w.p ? '../' + w.p : (w.yt ? `https://i.ytimg.com/vi/${w.yt}/mqdefault.jpg` : '');
+
+  /* ---- works ---- */
+  const drawWorks = () => {
+    const f = $('#wfilter').value;
+    $('#wcount').textContent = `全${C.works.length}件（公開中 ${C.works.filter(w => w.pub).length}件）`;
+    $('#wlist').innerHTML = C.works.map((w, i) => (f && w.c !== f) ? '' : `
+      <div class="card${w.pub ? '' : ' off'}" data-i="${i}">
+        <div class="wrow">
+          <div><div class="thumb${w.vt ? ' v' : ''}" style="background-image:url('${esc(thumbOf(w))}')"></div></div>
+          <div>
+            <div class="grid">
+              <label class="f">分類<select data-k="c">${Object.keys(CAT).map(k => `<option value="${k}"${w.c === k ? ' selected' : ''}>${CAT[k]}</option>`).join('')}</select></label>
+              <label class="f">クライアント名<input type="text" data-k="cl" value="${esc(w.cl)}"></label>
+              <label class="f">タイトル<input type="text" data-k="t" value="${esc(w.t)}"></label>
+              <label class="f w3">YouTubeのURL（YouTube動画の場合）<input type="text" data-k="yt" value="${esc(w.yt)}" placeholder="https://www.youtube.com/watch?v=..."></label>
+            </div>
+            <details${w.yt ? '' : ' open'}><summary>動画ファイル・サムネイルの設定</summary>
+              <div class="grid">
+                <label class="f">動画ファイルのURL（YouTube以外の場合）<input type="text" data-k="v" value="${esc(w.v)}" placeholder="https://.../movie.mp4"></label>
+                <label class="f">プレビュー動画のURL（マウスを乗せたとき・省略可）<input type="text" data-k="pv" value="${esc(w.pv)}"></label>
+                <label class="f">サムネイル画像<input type="text" data-k="p" value="${esc(w.p)}" placeholder="空欄ならYouTubeの画像／動画の1コマ目"></label>
+                <label class="f">サムネイルをアップロード<input type="file" accept="image/jpeg,image/png,image/webp" data-up></label>
+              </div>
+            </details>
+            <div class="acts">
+              <span class="no">No.${i + 1}</span>
+              <label><input type="checkbox" data-k="pub"${w.pub ? ' checked' : ''}>サイトに表示</label>
+              <label><input type="checkbox" data-k="f"${w.f ? ' checked' : ''}>トップに表示</label>
+              <label><input type="checkbox" data-k="vt"${w.vt ? ' checked' : ''}>縦型の動画</label>
+              <span class="sp"></span>
+              <button class="btn sm" data-a="up"${i ? '' : ' disabled'}>↑ 上へ</button>
+              <button class="btn sm" data-a="down"${i < C.works.length - 1 ? '' : ' disabled'}>↓ 下へ</button>
+              <button class="btn sm del" data-a="del">削除</button>
+            </div>
+          </div>
+        </div>
+      </div>`).join('') || '<p class="hint">実績がありません。</p>';
+  };
+  $('#wfilter').onchange = drawWorks;
+  $('#wadd').onclick = () => {
+    C.works.unshift({ id: 'w' + Date.now().toString(36), c: $('#wfilter').value || 'mv', cl: '', t: '', yt: '', v: '', p: '', pv: '', vt: $('#wfilter').value === 'sns', f: false, pub: true });
+    touch(); drawWorks(); scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  $('#wlist').addEventListener('input', (e) => {
+    const card = e.target.closest('.card'), k = e.target.dataset.k; if (!card || !k) return;
+    const w = C.works[+card.dataset.i];
+    if (e.target.type === 'checkbox') { w[k] = e.target.checked; touch(); drawWorks(); return; }
+    w[k] = e.target.value; touch();
+  });
+  $('#wlist').addEventListener('change', async (e) => {
+    const card = e.target.closest('.card'); if (!card) return;
+    const w = C.works[+card.dataset.i], k = e.target.dataset.k;
+    if (e.target.matches('[data-up]')) {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        const data = await new Promise((ok, ng) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = ng; fr.readAsDataURL(file); });
+        const r = await api('upload', { name: file.name, data });
+        w.p = r.path; touch(); drawWorks(); toast('画像をアップロードしました');
+      } catch (err) { toast(err.message, true); }
+      return;
+    }
+    if (k === 'yt') { w.yt = ytId(e.target.value); drawWorks(); }
+    if (k === 'c' || k === 'p') drawWorks();
+  });
+  $('#wlist').addEventListener('click', (e) => {
+    const a = e.target.dataset.a, card = e.target.closest('.card'); if (!a || !card) return;
+    const i = +card.dataset.i;
+    if (a === 'del') { if (!confirm(`「${C.works[i].cl} ${C.works[i].t}」を削除しますか？`)) return; C.works.splice(i, 1); }
+    if (a === 'up' && i > 0) [C.works[i - 1], C.works[i]] = [C.works[i], C.works[i - 1]];
+    if (a === 'down' && i < C.works.length - 1) [C.works[i + 1], C.works[i]] = [C.works[i], C.works[i + 1]];
+    touch(); drawWorks();
+  });
+
+  /* ---- news ---- */
+  const drawNews = () => {
+    $('#nlist').innerHTML = C.news.map((n, i) => `
+      <div class="card${n.pub ? '' : ' off'}" data-i="${i}">
+        <div class="grid">
+          <label class="f">日付<input type="date" data-k="date" value="${esc(n.date)}"></label>
+          <label class="f">分類<input type="text" data-k="cat" value="${esc(n.cat)}" placeholder="Company"></label>
+          <label class="f">タイトル<input type="text" data-k="title" value="${esc(n.title)}"></label>
+          <label class="f w3">一覧に出す要約<textarea rows="2" data-k="excerpt">${esc(n.excerpt)}</textarea></label>
+          <label class="f w3">本文<textarea rows="7" data-k="body">${esc(n.body)}</textarea></label>
+        </div>
+        <div class="acts"><label><input type="checkbox" data-k="pub"${n.pub ? ' checked' : ''}>サイトに表示</label><span class="sp"></span><button class="btn sm del" data-a="del">削除</button></div>
+      </div>`).join('') || '<p class="hint">ニュースがありません。</p>';
+  };
+  $('#nadd').onclick = () => {
+    const now = new Date(); const date = new Date(now - now.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    C.news.unshift({ id: date.replace(/-/g, '') + '-' + Date.now().toString(36).slice(-4), date, cat: 'News', title: '', excerpt: '', body: '', pub: true });
+    touch(); drawNews();
+  };
+  $('#nlist').addEventListener('input', (e) => {
+    const card = e.target.closest('.card'), k = e.target.dataset.k; if (!card || !k) return;
+    const n = C.news[+card.dataset.i];
+    n[k] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; touch();
+    if (e.target.type === 'checkbox') drawNews();
+  });
+  $('#nlist').addEventListener('click', (e) => {
+    if (e.target.dataset.a !== 'del') return;
+    const i = +e.target.closest('.card').dataset.i;
+    if (!confirm(`「${C.news[i].title || '無題'}」を削除しますか？`)) return;
+    C.news.splice(i, 1); touch(); drawNews();
+  });
+
+  /* ---- company ---- */
+  const drawCompany = () => {
+    $('#clist').innerHTML = C.company.map((r, i) => `
+      <div class="crow" data-i="${i}"><input type="text" data-k="k" value="${esc(r.k)}" placeholder="項目名"><input type="text" data-k="v" value="${esc(r.v)}" placeholder="内容"><button class="btn sm del" data-a="del">削除</button></div>`).join('');
+  };
+  $('#cadd').onclick = () => { C.company.push({ k: '', v: '' }); touch(); drawCompany(); };
+  $('#clist').addEventListener('input', (e) => { const row = e.target.closest('.crow'), k = e.target.dataset.k; if (!row || !k) return; C.company[+row.dataset.i][k] = e.target.value; touch(); });
+  $('#clist').addEventListener('click', (e) => { if (e.target.dataset.a !== 'del') return; C.company.splice(+e.target.closest('.crow').dataset.i, 1); touch(); drawCompany(); });
+
+  /* ---- tabs / save / publish ---- */
+  $('#tabs').addEventListener('click', (e) => {
+    const t = e.target.dataset.t; if (!t) return;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === e.target));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
+  });
+  const draw = () => { drawWorks(); drawNews(); drawCompany(); };
+  const refresh = async () => { unpublished = (await api('status')).changes; status(); };
+  $('#save').onclick = async () => {
+    try { C = (await api('content', C)).content; dirty = false; draw(); await refresh(); toast('保存しました'); }
+    catch (err) { toast(err.message, true); }
+  };
+  $('#publish').onclick = async () => {
+    if (!confirm('保存した内容を、公開サイトに反映します。よろしいですか？')) return;
+    $('#publish').disabled = true; $('#st').textContent = '公開中…';
+    try { await api('publish', {}); await refresh(); toast('公開しました（反映まで1分ほどかかります）'); }
+    catch (err) { await refresh().catch(() => {}); toast(err.message, true); }
+  };
+  addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+  (async () => {
+    try { C = await api('content'); draw(); await refresh(); }
+    catch (err) {
+      document.querySelector('header .tabs').remove();
+      $('#st').textContent = '';
+      $('#main').innerHTML = '<div class="notice"><b>この管理画面は、公開サイト上では動きません。</b><br>パソコンの中の「管理画面を開く.command」をダブルクリックして開いてください。</div>';
+    }
+  })();
+})();
+</script>
+</body>
+</html>

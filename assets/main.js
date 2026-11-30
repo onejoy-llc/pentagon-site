@@ -56,7 +56,8 @@
   });
 
   /* ---------- works ---------- */
-  const WK = window.WORKS || [];
+  const SITE = window.SITE || {};
+  const WK = (SITE.works || []).filter(w => w.pub !== false);
   const CATS = {
     mv: ['ミュージックビデオ', 'Music Video', 'アーティストの世界観を、映像で。'],
     cm: ['CM', 'Commercial', '企業・店舗・サービスのブランドイメージを高めるCM映像。'],
@@ -148,6 +149,32 @@
     }
     el.addEventListener('click', () => openLb(w, el));
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(w, el); } });
+  });
+
+  /* ---------- news / company (from data) ---------- */
+  const NEWS = (SITE.news || []).filter(n => n.pub !== false).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const dot = (dt) => String(dt).replace(/-/g, '.');
+  const nrow = (n) => `<a class="nrow" href="news-detail.html?id=${encodeURIComponent(n.id)}" data-rv>
+      <time datetime="${escH(n.date)}">${dot(escH(n.date))}</time><span class="c">${escH(n.cat)}</span>
+      <h3>${escH(n.title)}</h3><i class="ar"></i>
+      <p>${escH(n.excerpt)}</p>
+    </a>`;
+  d.querySelectorAll('[data-news]').forEach(box => {
+    const mode = box.dataset.news;
+    if (mode === 'list' || mode === 'latest') {
+      const list = mode === 'latest' ? NEWS.slice(0, 3) : NEWS;
+      box.innerHTML = list.length ? list.map(nrow).join('') : '<p style="color:var(--mute)">現在、お知らせはありません。</p>';
+    } else if (mode === 'detail') {
+      const n = NEWS.find(x => x.id === new URLSearchParams(location.search).get('id'));
+      if (!n) { location.replace('news.html'); return; }
+      d.title = `${n.title}｜株式会社Pentagon`;
+      box.innerHTML = `<div class="art-m"><time datetime="${escH(n.date)}">${dot(escH(n.date))}</time><span>${escH(n.cat).toUpperCase()}</span></div>
+        <h1 data-split>${escH(n.title)}</h1>
+        <div class="tx" data-rv style="--d:.4s">${String(n.body).split(/\n\s*\n/).map(t => `<p>${escH(t).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+    }
+  });
+  d.querySelectorAll('[data-company]').forEach(box => {
+    box.innerHTML = (SITE.company || []).map(r => `<div data-rv><dt>${escH(r.k)}</dt><dd>${escH(r.v)}</dd><hr class="rule" data-ln></div>`).join('');
   });
 
   /* ---------- split text ---------- */

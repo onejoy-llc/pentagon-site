@@ -55,6 +55,101 @@
     menu.setAttribute('aria-hidden', !o);
   });
 
+  /* ---------- works ---------- */
+  const WK = window.WORKS || [];
+  const CATS = {
+    mv: ['ミュージックビデオ', 'Music Video', 'アーティストの世界観を、映像で。'],
+    cm: ['CM', 'Commercial', '企業・店舗・サービスのブランドイメージを高めるCM映像。'],
+    sns: ['SNS動画', 'Short-form', 'TikTok・Instagram Reels・YouTube Shortsに最適化した縦型ショート動画。'],
+  };
+  const KAN = ['一', '二', '三', '四', '五'];
+  const p2 = (n) => String(n).padStart(2, '0');
+  const escH = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const card = (w, n) => {
+    const poster = w.p || (w.yt ? `https://i.ytimg.com/vi/${w.yt}/maxresdefault.jpg` : '');
+    return `<figure class="wk" data-rv data-i="${WK.indexOf(w)}" tabindex="0" role="button" aria-label="${escH(w.cl + ' ' + w.t)} を再生">
+      <div class="wk-m${w.vt ? ' v' : ''}">
+        ${poster ? `<img src="${poster}" alt="" loading="lazy">` : (w.v ? `<video class="still" src="${w.v}#t=0.5" muted playsinline preload="metadata"></video>` : '')}
+        ${w.pv ? `<video class="pv" data-src="${w.pv}" muted loop playsinline preload="none"></video>` : ''}
+        <span class="wk-t">${CATS[w.c][1]}</span><span class="wk-pl">Play</span><span class="wk-n">${p2(n)}</span>
+      </div>
+      <figcaption><b>${escH(w.cl)}</b><span>${escH(w.t)}</span></figcaption>
+    </figure>`;
+  };
+  d.querySelectorAll('[data-works]').forEach(box => {
+    if (box.dataset.works === 'featured') {
+      box.innerHTML = WK.filter(w => w.f).map((w, i) => card(w, i + 1)).join('');
+      return;
+    }
+    const keys = Object.keys(CATS).filter(k => WK.some(w => w.c === k));
+    box.innerHTML = `<div class="wbar">
+        <div class="wtabs" role="tablist"><button class="on" data-f="all">すべて<sup>${p2(WK.length)}</sup></button>${keys.map(k => `<button data-f="${k}">${k === 'sns' ? 'SNS動画' : CATS[k][0]}<sup>${p2(WK.filter(w => w.c === k).length)}</sup></button>`).join('')}</div>
+        <p class="wcount" data-rv>${p2(WK.length)}<small>Works</small></p>
+      </div>` + keys.map((k, gi) => {
+      const list = WK.filter(w => w.c === k);
+      const cards = list.map((w, i) => card(w, i + 1)).join('');
+      return `<section class="wg" data-g="${k}">
+        <div class="sec-h"><span class="n">${KAN[gi]}</span><h2 data-split>${CATS[k][0]}</h2><span class="lat">${CATS[k][1]}</span></div><hr class="rule" data-ln>
+        <p class="wg-p" data-rv>${CATS[k][2]}</p>
+        ${k === 'sns' ? `<div class="rail-w"><div class="rail">${cards}</div><div class="rail-n"><button aria-label="前へ"></button><button aria-label="次へ"></button></div></div>` : `<div class="wgrid">${cards}</div>`}
+      </section>`;
+    }).join('');
+    box.querySelectorAll('.wtabs button').forEach(b => b.addEventListener('click', () => {
+      box.querySelectorAll('.wtabs button').forEach(x => x.classList.toggle('on', x === b));
+      box.querySelectorAll('.wg').forEach(g => { g.hidden = b.dataset.f !== 'all' && g.dataset.g !== b.dataset.f; });
+    }));
+    box.querySelectorAll('.rail-w').forEach(rw => {
+      const rail = rw.querySelector('.rail');
+      rw.querySelectorAll('.rail-n button').forEach((b, i) => b.addEventListener('click', () => rail.scrollBy({ left: (i ? 1 : -1) * rail.clientWidth * .7, behavior: RM ? 'auto' : 'smooth' })));
+    });
+  });
+  // youtube thumbnails: fall back when the large one is missing
+  d.querySelectorAll('.wk-m img[src*="maxresdefault"]').forEach(img => {
+    const fb = () => { if (img.naturalWidth && img.naturalWidth <= 120) img.src = img.src.replace('maxresdefault', 'hqdefault'); };
+    img.complete ? fb() : img.addEventListener('load', fb, { once: true });
+  });
+
+  /* lightbox */
+  let lb = null, lbLast = null;
+  const lbPoly = (r) => 'polygon(' + [0, 1, 2, 3, 4].map(k => {
+    const a = (-90 + 72 * k) * Math.PI / 180;
+    return `calc(50% + ${(r * Math.cos(a)).toFixed(2)}vmax) calc(50% + ${(r * Math.sin(a)).toFixed(2)}vmax)`;
+  }).join(',') + ')';
+  const closeLb = () => {
+    if (!lb || !lb.classList.contains('on')) return;
+    const done = () => { lb.classList.remove('on'); lb.querySelector('.lb-f').innerHTML = ''; root.style.overflow = ''; if (lbLast) lbLast.focus({ preventScroll: true }); };
+    if (RM) return done();
+    lb.animate([{ clipPath: lbPoly(112) }, { clipPath: lbPoly(0) }], { duration: 600, easing: 'cubic-bezier(.76,0,.24,1)' }).onfinish = done;
+  };
+  const openLb = (w, from) => {
+    if (!lb) {
+      body.insertAdjacentHTML('beforeend', '<div class="lb" role="dialog" aria-modal="true"><button class="lb-x">Close</button><div class="lb-f"></div><p class="lb-c"></p></div>');
+      lb = d.querySelector('.lb');
+      lb.addEventListener('click', (e) => { if (!e.target.closest('.lb-f')) closeLb(); });
+      addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLb(); });
+    }
+    lbLast = from;
+    lb.classList.toggle('vt', !!w.vt);
+    lb.querySelector('.lb-c').innerHTML = `${escH(w.cl)}<span>${escH(w.t)}</span>`;
+    lb.querySelector('.lb-f').innerHTML = w.yt
+      ? `<iframe src="https://www.youtube.com/embed/${w.yt}?autoplay=1&rel=0" title="${escH(w.cl + ' ' + w.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
+      : `<video src="${w.v}" controls autoplay playsinline${w.p ? ` poster="${w.p}"` : ''}></video>`;
+    lb.classList.add('on');
+    root.style.overflow = 'hidden';
+    lb.querySelector('.lb-x').focus({ preventScroll: true });
+    if (!RM) lb.animate([{ clipPath: lbPoly(0) }, { clipPath: lbPoly(112) }], { duration: 800, easing: 'cubic-bezier(.76,0,.24,1)' });
+  };
+  const hoverOK = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  d.querySelectorAll('.wk').forEach(el => {
+    const w = WK[+el.dataset.i], v = el.querySelector('video.pv');
+    if (v && hoverOK) {
+      el.addEventListener('pointerenter', () => { if (!v.src) v.src = v.dataset.src; v.play().then(() => el.classList.add('playing')).catch(() => {}); });
+      el.addEventListener('pointerleave', () => { v.pause(); el.classList.remove('playing'); });
+    }
+    el.addEventListener('click', () => openLb(w, el));
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLb(w, el); } });
+  });
+
   /* ---------- split text ---------- */
   d.querySelectorAll('[data-split]').forEach(el => {
     let i = 0;
@@ -156,7 +251,7 @@
     addEventListener('mousemove', (e) => {
       tx = e.clientX; ty = e.clientY;
       if (!live) { live = true; x = tx; y = ty; cur.classList.add('on'); loop(); }
-      cur.classList.toggle('hv', !!e.target.closest('a,button,.yt,input,textarea,label'));
+      cur.classList.toggle('hv', !!e.target.closest('a,button,.yt,.wk,input,textarea,label'));
     }, { passive: true });
     d.addEventListener('mouseleave', () => cur.classList.remove('on'));
     d.addEventListener('mouseenter', () => cur.classList.add('on'));
